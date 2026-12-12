@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cyber Quest — Ali Muradov</title>
+  <meta name="description" content="Cyber Quest: a playable top-down browser game about Ali Muradov's journey. Restore a breached cyber-defense facility.">
+  <meta name="theme-color" content="#080B12">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body class="game-body">
+  <a class="skip-link" href="#game-help">Skip to game instructions</a>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a class="brand" href="index.html" aria-label="Ali Muradov — home">
+        <span class="brand__mark" aria-hidden="true">AM</span>
+        <span>Ali Muradov</span>
+      </a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+        <span class="nav__toggle-bar"></span>
+      </button>
+      <div class="nav__menu" id="nav-menu">
+        <ul class="nav__links">
+          <li><a class="nav__link" href="index.html">Home</a></li>
+          <li><a class="nav__link" href="about.html">About</a></li>
+          <li><a class="nav__link" href="projects.html">Projects</a></li>
+          <li><a class="nav__link nav__link--play" href="game.html" aria-current="page">▶ Cyber Quest</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="game-main">
+    <h1 class="sr-only">Cyber Quest: The Digital Journey of Ali Muradov</h1>
+
+    <div class="game-shell" id="game-shell">
+      <div class="stage" id="stage">
+        <canvas id="game" width="960" height="544" aria-label="Cyber Quest game area">
+          Your browser does not support canvas. Everything in the game is also on the About page.
+        </canvas>
+
+        <!-- ===== HUD ===== -->
+        <div class="hud" id="hud" hidden>
+          <section class="mission" aria-live="polite">
+            <div class="mission__label">MISSION</div>
+            <p class="mission__text" id="mission-text">Explore the facility.</p>
+            <ul class="mission__list" id="mission-list"></ul>
+            <div class="mission__status">
+              <div class="integrity" aria-label="System integrity">
+                <span class="integrity__label">INTEGRITY</span>
+                <div class="integrity__bar"><i id="integrity-fill"></i></div>
+                <b id="integrity-val">0%</b>
+              </div>
+              <div class="toolkit" id="toolkit" aria-label="Toolkit"></div>
+            </div>
+          </section>
+
+          <div class="hud__tr">
+            <div class="minimap" id="minimap" aria-label="Facility map">
+              <span data-room="core">CORE</span>
+              <span data-room="edu">EDU</span>
+              <span data-room="hub">HUB</span>
+              <span data-room="vault">VAULT</span>
+              <span data-room="lab">LAB</span>
+              <span data-room="arena">SEC</span>
+            </div>
+            <div class="hud__btns">
+              <button class="hud-btn" id="btn-mute" type="button" aria-label="Mute sound" title="Sound (M)">🔊</button>
+              <button class="hud-btn" id="btn-full" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+              <button class="hud-btn" id="btn-pause" type="button" aria-label="Pause" title="Pause (Esc)">❚❚</button>
+            </div>
+          </div>
+
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          <div class="room-title" id="room-title"><small id="room-title-sub"></small><span id="room-title-name"></span></div>
+        </div>
+        <div class="fade" id="fade"></div>
+
+        <!-- ===== TITLE SCREEN ===== -->
+        <section class="screen screen--title" id="screen-title" aria-labelledby="cq-title">
+          <div class="screen__inner">
+            <p class="screen__kicker">&gt; ADA CYBER DEFENSE FACILITY · SIMULATION</p>
+            <h2 class="screen__title" id="cq-title">CYBER <span>QUEST</span></h2>
+            <p class="screen__sub">The Digital Journey of Ali Muradov</p>
+            <p class="screen__story">A simulated breach has locked down the facility network. Restore the four sectors, bring System Integrity to 100%, and reboot the Core.</p>
+            <div class="screen__actions">
+              <button class="btn btn--primary" id="btn-continue" type="button" hidden>▶ Continue</button>
+              <button class="btn btn--primary" id="btn-new" type="button">▶ New game</button>
+              <button class="btn btn--ghost" id="btn-help" type="button">How to play</button>
+            </div>
+            <p class="screen__skip"><a href="about.html">Skip the game and read the About page →</a></p>
+          </div>
+        </section>
+
+        <!-- ===== HELP ===== -->
+        <section class="screen" id="screen-help" hidden aria-labelledby="help-title">
+          <div class="screen__inner screen__inner--left">
+            <h2 class="screen__h" id="help-title">How to play</h2>
+            <div class="keys">
+              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><span>Move</span></div>
+              <div><kbd>E</kbd> / <kbd>Space</kbd><span>Interact with glowing objects</span></div>
+              <div><kbd>Esc</kbd> / <kbd>P</kbd><span>Pause</span></div>
+              <div><kbd>M</kbd><span>Mute / unmute</span></div>
+              <div><kbd>🕹</kbd> + <kbd>A</kbd><span>On phones: joystick to move, A to interact</span></div>
+            </div>
+            <ul class="help-list">
+              <li>Walk through the doorways to move between sectors.</li>
+              <li>Each sector has a task. Finish it to turn the sector's network node from <b class="red">red</b> to <b class="cyan">cyan</b>.</li>
+              <li>In the Security Arena, avoid the patrolling bug bots. If one catches you, you're sent back to the entrance (no lives lost).</li>
+              <li>Progress saves automatically in your browser.</li>
+            </ul>
+            <button class="btn btn--primary" id="btn-help-close" type="button">Got it</button>
+          </div>
+        </section>
+
+        <!-- ===== PAUSE ===== -->
+        <section class="screen" id="screen-pause" hidden aria-labelledby="pause-title">
+          <div class="screen__inner">
+            <h2 class="screen__h" id="pause-title">Paused</h2>
+            <div class="menu">
+              <button class="btn btn--primary" id="btn-resume" type="button">Resume</button>
+              <button class="btn btn--ghost" id="btn-pause-help" type="button">Controls</button>
+              <button class="btn btn--ghost" id="btn-pause-mute" type="button">Sound: on</button>
+              <button class="btn btn--ghost" id="btn-restart" type="button">Restart mission</button>
+              <a class="btn btn--ghost" href="index.html">Exit to website</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== COMPLETE ===== -->
+        <section class="screen screen--complete" id="screen-complete" hidden aria-labelledby="done-title">
+          <div class="screen__inner">
+            <p class="screen__kicker">&gt; SYSTEM INTEGRITY 100% · CORE ONLINE</p>
+            <h2 class="screen__h" id="done-title">Network Secured</h2>
+            <div class="idcard">
+              <img src="assets/images/profile.jpg" alt="Ali Muradov" width="96" height="96">
+              <div>
+                <div class="idcard__org">ADA CYBER DEFENSE · ANALYST ID</div>
+                <div class="idcard__name">Ali Muradov</div>
+                <div class="idcard__row">Information Technology · ADA University</div>
+                <div class="idcard__row">Focus: <b>Cybersecurity</b> · AI · Emerging tech</div>
+                <div class="idcard__row idcard__status"><span class="status-dot"></span>Status: learning &amp; building</div>
+              </div>
+            </div>
+            <div class="stats" id="stats"></div>
+            <div class="screen__actions">
+              <a class="btn btn--primary" href="about.html">About Ali</a>
+              <a class="btn btn--ghost" href="projects.html">Projects</a>
+              <a class="btn btn--ghost" href="https://www.linkedin.com/in/ali-muradov-338777345/" target="_blank" rel="noopener">LinkedIn ↗</a>
+              <a class="btn btn--ghost" href="https://github.com/alimrdv01" target="_blank" rel="noopener">GitHub ↗</a>
+              <button class="btn btn--ghost" id="btn-again" type="button">↻ Play again</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <p class="rotate-hint">↻ Turn your phone sideways for a bigger view</p>
+
+      <!-- ===== TOUCH CONTROLS ===== -->
+      <div class="touch" id="touch" hidden>
+        <div class="joystick" id="joystick" aria-label="Movement joystick"><div class="joystick__knob" id="joystick-knob"></div></div>
+        <div class="touch__right">
+          <button class="touch__btn touch__btn--small" id="touch-pause" type="button" aria-label="Pause">❚❚</button>
+          <button class="touch__btn" id="touch-a" type="button" aria-label="Interact">A</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="game-info container" id="game-help">
+      <div class="game-info__grid">
+        <div>
+          <h2>About Cyber Quest</h2>
+          <p>An original top-down game built from scratch with HTML Canvas and vanilla JavaScript. Explore five sectors that tell Ali's story: education, certificates, projects and security awareness. Then reboot the Core.</p>
+        </div>
+        <div>
+          <h2>Controls</h2>
+          <p><b>Move:</b> WASD / arrow keys · <b>Interact:</b> E / Space · <b>Pause:</b> Esc / P · <b>Mute:</b> M. Phones and tablets get an on-screen joystick.</p>
+        </div>
+        <div>
+          <h2>Prefer reading?</h2>
+          <p>You don't need to play to see the information. Everything in the game is on the <a href="about.html">About</a> and <a href="projects.html">Projects</a> pages.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== DIALOG (terminals, challenges) ===== -->
+  <div class="dialog-backdrop" id="dialog-backdrop" hidden>
+    <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="dialog__head">
+        <span class="dialog__tag" id="dialog-tag">TERMINAL</span>
+        <h2 class="dialog__title" id="dialog-title"></h2>
+        <button class="dialog__close" id="dialog-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog__body" id="dialog-body"></div>
+      <div class="dialog__foot" id="dialog-foot"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer footer">
+    <div class="container">
+      <div class="footer__bottom" style="border-top:0">
+        <span>© <span data-year>2026</span> Ali Muradov · Information Technology · ADA University</span>
+        <span>
+          <a href="https://www.linkedin.com/in/ali-muradov-338777345/" target="_blank" rel="noopener">LinkedIn</a> ·
+          <a href="https://github.com/alimrdv01" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/alimrdv01/alimrdv01.github.io" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.58v-2.03c-3.34.73-4.04-1.6-4.04-1.6-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.3.76-1.6-2.67-.31-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.7.82.58A12 12 0 0 0 12 .3z"/></svg>Source code</a>
+        </span>
+        <code>&gt; Stay curious. Stay secure.</code>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/data/profile.js"></script>
+  <script src="js/game/audio.js"></script>
+  <script src="js/game/input.js"></script>
+  <script src="js/game/world.js"></script>
+  <script src="js/game/player.js"></script>
+  <script src="js/game/entities.js"></script>
+  <script src="js/game/renderer.js"></script>
+  <script src="js/game/ui.js"></script>
+  <script src="js/game/interactions.js"></script>
+  <script src="js/game/game.js"></script>
+</body>
+</html>
