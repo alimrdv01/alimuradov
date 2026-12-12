@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber Quest — automated smoke test</title>
+<style>body{font:14px monospace;background:#080b12;color:#e2e8f0;padding:16px} iframe{width:960px;height:700px;border:1px solid #334155} .pass{color:#22c55e}.fail{color:#ef4444}</style>
+</head>
+<body>
+<h1>Cyber Quest smoke test</h1>
+<p>Serve the project folder over http (for example <code>python -m http.server</code>), then open <code>/tests/smoke.html</code>. The test plays the whole game automatically.</p>
+<pre id="out">running…</pre>
+<iframe id="f" src="../game.html"></iframe>
+<script>
+(function () {
+  var out = document.getElementById("out");
+  var results = [], f = document.getElementById("f");
+  function ok(name, cond, extra) { results.push((cond ? "PASS " : "FAIL ") + name + (extra !== undefined ? "  [" + extra + "]" : "")); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function finish() {
+    var fails = results.filter(function (r) { return r.indexOf("FAIL") === 0; }).length;
+    out.innerHTML = results.map(function (r) { return '<span class="' + (r.indexOf("PASS") === 0 ? "pass" : "fail") + '">' + r + "</span>"; }).join("\n") +
+      "\n\nRESULT: " + (results.length - fails) + "/" + results.length + " passed" + (fails ? "" : "  ✓ ALL PASSED");
+    document.title = fails ? "FAILED" : "PASSED";
+  }
+
+  f.addEventListener("load", async function () {
+    var w = f.contentWindow, d = w.document;
+    var errors = [];
+    w.addEventListener("error", function (e) { errors.push(e.message); });
+    try {
+      var CQ = w.CQ, G = CQ.Game, UI = CQ.UI, World = CQ.World;
+      function key(code, down) { w.dispatchEvent(new w.KeyboardEvent(down ? "keydown" : "keyup", { code: code, bubbles: true })); }
+      // The test steps the real game loop at 60 fps so results don't depend on the browser's frame rate.
+      function tick(n) { for (var i = 0; i < (n || 1); i++) G._debug.tick(1 / 60); }
+      async function hold(code, ms) { key(code, true); tick(Math.round(ms / 16.7)); key(code, false); tick(); }
+      function press(code) { key(code, true); key(code, false); tick(); }
+      function obj(id) { return G.room.objects.filter(function (o) { return o.id === id; })[0]; }
+
+      ok("modules loaded", !!(CQ.Audio && CQ.Input && CQ.World && CQ.Player && CQ.Entities && CQ.Renderer && CQ.UI && CQ.Interactions && G));
+      ok("title screen visible", !d.getElementById("screen-title").hidden);
+      ok("6 rooms defined", Object.keys(World.rooms).length === 6);
+      w.localStorage.removeItem("cyberquest.save.v1");
+
+      // ---- start ----
+      d.getElementById("btn-new").click();
+      await wait(900);
+      ok("state = play", G.state === "play", G.state);
+      ok("starts in hub", G.room.id === "hub");
+      ok("briefing auto-opens", UI.dialogOpen());
+      press("Escape");
+      ok("Esc closes dialog", !UI.dialogOpen());
+      ok("briefed flag set", G.progress.briefed === true);
+
+      // ---- movement + collision ----
+      var x0 = G.player.x;
+      await hold("KeyA", 400);
+      ok("WASD moves player", G.player.x < x0 - 30, Math.round(x0) + "→" + Math.round(G.player.x));
+      var y0 = G.player.y;
+      await hold("ArrowUp", 300);
+      ok("arrow keys move player", G.player.y < y0 - 20);
+      G.player.x = 120; G.player.y = 320;
+      await hold("ArrowLeft", 700);
+      ok("side wall blocks player", G.player.x >= 32 + 9 && G.room.id === "hub", Math.round(G.player.x));
+      G.player.x = 300; G.player.y = 120;
+      await hold("KeyW", 600);
+      ok("back wall blocks player", G.player.y >= 64 + 9, Math.round(G.player.y));
+      G.player.x = 15 * 32; G.player.y = 3 * 32;
+      await hold("KeyW", 600);
+      ok("locked core door blocks player", G.room.id === "hub");
+      G.player.x = 16 * 32; G.player.y = 12 * 32 + 20;
+      await hold("KeyW", 500);
+      ok("solid object (network console) blocks player", G.player.y > 10 * 32, Math.round(G.player.y));
+
+      // ---- door: hub -> edu ----
+      G.player.x = 60; G.player.y = 8 * 32 + 4;
+      await hold("KeyA", 500); await wait(400);
+      ok("west door leads to Education Lab", G.room.id === "edu", G.room.id);
+
+      // ---- interaction via E key ----
+      var t1 = obj("edu1");
+      G.player.x = t1.px + 32; G.player.y = t1.py + 32 + 14; G.player.dir = "up";
+      tick();
+      ok("nearest interactable detected", G.nearest && G.nearest.id === "edu1", G.nearest && G.nearest.id);
+      press("KeyE");
+      ok("E opens terminal", UI.dialogOpen());
+      press("KeyE");
+      ok("E closes info terminal", !UI.dialogOpen());
+      ["edu2", "edu3"].forEach(function (id) { CQ.Interactions.open(obj(id), G); UI.closeDialog(); });
+      ok("Education Lab secured", G.progress.nodes.edu === true);
+      ok("integrity 25%", d.getElementById("integrity-val").textContent === "25%");
+
+      // ---- vault ----
+      CQ.Game._debug.enterRoom("vault", 60, 260, "right");
+      var racks = ["security", "web", "ai", "data"];
+      for (var i = 0; i < racks.length; i++) {
+        CQ.Interactions.open(obj(racks[i]), G);
+        d.querySelector("#dialog-foot .btn--primary").click();
+        await wait(380 * 6);
+        ok("rack " + racks[i] + " rebooted", G.progress.racks[racks[i]] === true);
+        UI.closeDialog();
+      }
+      ok("Certificate Vault secured", G.progress.nodes.vault === true);
+      CQ.Interactions.open(obj("poliqon"), G); ok("trophy dialog shows Poliqon", d.getElementById("dialog-title").textContent.indexOf("Poliqon") > -1); UI.closeDialog();
+      CQ.Interactions.open(obj("langs"), G); ok("language console lists 3", d.querySelectorAll("#dialog-body .d-row").length === 3); UI.closeDialog();
+
+      // ---- lab ----
+      CQ.Game._debug.enterRoom("lab", 480, 90, "down");
+      CQ.Interactions.open(obj("circuit"), G);
+      ok("circuit locked before stations", d.getElementById("dialog-title").textContent.indexOf("locked") > -1);
+      UI.closeDialog();
+      ["p1", "p2", "p3"].forEach(function (id) {
+        CQ.Interactions.open(obj(id), G);
+        ok("project " + id + " has YouTube embed", !!d.querySelector("#dialog-body iframe[src*='youtube']"));
+        UI.closeDialog();
+      });
+      CQ.Interactions.open(obj("circuit"), G);
+      ok("circuit puzzle opens", !!d.querySelector("[data-sw]"));
+      ok("power off initially", !d.querySelector(".bulb.on"));
+      d.querySelector('[data-sw="B"]').click();
+      d.querySelector('[data-sw="D"]').click();
+      ok("solving switches lights the bulb", !!d.querySelector(".bulb.on"));
+      d.querySelector("#dialog-foot .btn--primary").click();
+      ok("Project Lab secured", G.progress.nodes.lab === true);
+
+      // ---- arena ----
+      CQ.Game._debug.enterRoom("arena", 480, 90, "down");
+      ok("4 bug bots in arena", G.bots.length === 4);
+      await wait(200);
+      var b = G.bots[0];
+      G.player.x = b.x; G.player.y = b.y + 6;
+      tick(2);
+      ok("bug bot sends player to entrance", G.stats.hits >= 1 && G.player.y < 120, "hits=" + G.stats.hits);
+      var correct = { phish: "ada-edu-security", pass: "orbit-Swim7", link: "www.ada.edu.az/en" };
+      ["phish", "pass", "link"].forEach(function (id) {
+        CQ.Interactions.open(obj(id), G);
+        var btns = Array.prototype.slice.call(d.querySelectorAll(".choice"));
+        var wrong = btns.filter(function (x) { return x.textContent.indexOf(correct[id]) === -1; })[0];
+        wrong.click();
+        ok(id + ": wrong answer gives feedback", !!d.querySelector(".feedback.bad"));
+        btns.filter(function (x) { return x.textContent.indexOf(correct[id]) > -1; })[0].click();
+        ok(id + ": right answer accepted", !!d.querySelector(".feedback.good"));
+        UI.closeDialog();
+      });
+      ok("Security Arena secured", G.progress.nodes.arena === true);
+      ok("bots power down", G.botsActive() === false);
+      ok("integrity 100%", d.getElementById("integrity-val").textContent === "100%");
+
+      // ---- core ----
+      CQ.Game._debug.enterRoom("hub", 15 * 32, 3 * 32, "up");
+      await hold("KeyW", 600); await wait(400);
+      ok("core door opens at 100%", G.room.id === "core", G.room.id);
+      CQ.Interactions.open(obj("final"), G);
+      ok("final terminal opens", UI.dialogOpen());
+      Array.prototype.slice.call(d.querySelectorAll("#dialog-foot .btn")).filter(function (x) { return x.textContent.indexOf("Complete") > -1; })[0].click();
+      await wait(100);
+      ok("completion screen shown", G.state === "complete" && !d.getElementById("screen-complete").hidden);
+
+      // ---- pause / mute / restart ----
+      d.getElementById("btn-again").click(); await wait(800);
+      ok("play again restarts", G.state === "play" && G.securedCount() === 0);
+      UI.closeDialog();
+      press("Escape");
+      ok("Esc pauses", G.state === "paused" && !d.getElementById("screen-pause").hidden);
+      var px = G.player.x; await hold("KeyD", 300);
+      ok("player frozen while paused", G.player.x === px);
+      press("Escape");
+      ok("Esc resumes", G.state === "play");
+      var m = CQ.Audio.isMuted();
+      press("KeyM");
+      ok("M toggles mute", CQ.Audio.isMuted() !== m);
+      if (CQ.Audio.isMuted() !== m) press("KeyM");
+      ok("progress saved to localStorage", !!w.localStorage.getItem("cyberquest.save.v1"));
+
+      ok("no runtime errors", errors.length === 0, errors.join(" | "));
+    } catch (e) {
+      ok("test crashed", false, e.message + " @ " + (e.stack || "").split("\n")[1]);
+    }
+    finish();
+  });
+})();
+</script>
+</body>
+</html>

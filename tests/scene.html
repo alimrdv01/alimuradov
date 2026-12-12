@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>scene</title>
+<style>body{margin:0;background:#000}iframe{border:0;display:block}</style></head>
+<body>
+<!-- Visual check: scene.html?room=lab&progress=some|none|all&dialog=circuit&w=1280&h=900 -->
+<script>
+var q = new URLSearchParams(location.search);
+var f = document.createElement("iframe");
+f.src = "../game.html"; f.width = q.get("w") || 1280; f.height = q.get("h") || 900;
+document.body.appendChild(f);
+f.onload = function () {
+  var w = f.contentWindow, CQ = w.CQ, G = CQ.Game;
+  w.localStorage.clear();
+  if (q.get("title")) return;
+  G._debug.newGame();
+  setTimeout(function () {
+    CQ.UI.closeDialog();
+    var p = G.progress, mode = q.get("progress") || "none";
+    if (mode !== "none") {
+      p.briefed = true; p.read = { edu1: 1, edu2: 1, edu3: 1 }; p.nodes.edu = true;
+      p.stations = { p1: 1 };
+      if (mode === "lab3") p.stations = { p1: 1, p2: 1, p3: 1 };
+      if (mode === "all") { p.racks = { security: 1, web: 1, ai: 1, data: 1 }; p.stations = { p1: 1, p2: 1, p3: 1 }; p.circuit = true; p.challenges = { phish: 1, pass: 1, link: 1 }; p.nodes = { edu: true, vault: true, lab: true, arena: true }; }
+    }
+    var room = q.get("room") || "hub";
+    var pos = { hub: [480, 420], edu: [700, 300], vault: [300, 200], lab: [330, 260], arena: [480, 300], core: [480, 470] }[room];
+    G._debug.enterRoom(room, pos[0], pos[1], "down");
+    G.save();
+    for (var i = 0; i < 90; i++) G._debug.tick(1 / 60);
+    var dlg = q.get("dialog");
+    if (dlg) {
+      var ob = G.room.objects.filter(function (o) { return o.id === dlg; })[0];
+      if (ob) CQ.Interactions.open(ob, G);
+    }
+    if (q.get("touch")) { G.touch = true; w.document.getElementById("touch").hidden = false; }
+    document.title = "ready";
+  }, 900);
+};
+</script>
+</body></html>

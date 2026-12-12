@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Viewport preview</title>
+<style>body{margin:0;background:#333;display:flex;gap:20px;padding:10px;align-items:flex-start}iframe{border:0;background:#fff}</style></head>
+<body>
+<!-- Usage: frame.html?src=index.html&w=390&h=844 — previews a page at a phone-sized viewport -->
+<script>
+var q = new URLSearchParams(location.search);
+var f = document.createElement("iframe");
+f.src = "../" + (q.get("src") || "index.html");
+f.width = q.get("w") || 390; f.height = q.get("h") || 844;
+document.body.appendChild(f);
+f.onload = function () {
+  var d = f.contentDocument;
+  var over = d.documentElement.scrollWidth > d.documentElement.clientWidth;
+  document.title = "overflowX=" + over + " sw=" + d.documentElement.scrollWidth + " cw=" + d.documentElement.clientWidth;
+  if (q.get("scroll")) f.contentWindow.scrollTo(0, +q.get("scroll"));
+};
+</script>
+</body></html>
