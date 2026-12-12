@@ -3,7 +3,8 @@
 Personal portfolio of **Ali Muradov**, a first-year Information Technology student at **ADA University** exploring cybersecurity.
 Built for **SITE 1101: Principles of Information Systems** as an individual project.
 
-**Live site:** https://alimrdv01.github.io/
+**Live site:** https://alimrdv01.github.io/alimuradov/
+**Repository:** https://github.com/alimrdv01/alimuradov
 **GitHub:** https://github.com/alimrdv01 · **LinkedIn:** https://www.linkedin.com/in/ali-muradov-338777345/
 
 ---
@@ -97,16 +98,16 @@ To run the automated game test, serve the folder and open http://localhost:8000/
 
 ## Deploying to GitHub Pages
 
-1. Create a public repository named **`alimrdv01.github.io`** on GitHub.
+1. Create a public repository on GitHub (this project uses **`alimuradov`**).
 2. Push this folder to the `main` branch:
    ```bash
-   git remote add origin https://github.com/alimrdv01/alimrdv01.github.io.git
+   git remote add origin https://github.com/alimrdv01/alimuradov.git
    git push -u origin main
    ```
 3. On GitHub, go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then `main` / `(root)`, and click **Save**.
-4. After about 1 minute the site is live at **https://alimrdv01.github.io/**.
+4. After about 1 minute the site is live at **https://alimrdv01.github.io/alimuradov/**.
 
-All links are relative, so the site also works from any other repository name (at `https://alimrdv01.github.io/<repo-name>/`).
+All links are relative, so the site works under any repository name (served at `https://alimrdv01.github.io/<repo-name>/`).
 
 ## Testing done
 
